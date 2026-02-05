@@ -915,6 +915,7 @@ def get_html_template() -> str:
                             <th>Rule</th>
                             <th>Description</th>
                             <th>IP Address</th>
+                            <th>Country</th>
                             <th>User</th>
                         </tr>
                     </thead>
@@ -1068,6 +1069,11 @@ def generate_html_report(
         timestamp = alert.timestamp[:19] if len(alert.timestamp) > 19 else alert.timestamp
         description = alert.description[:100] + "..." if len(alert.description) > 100 else alert.description
         
+        # Get GeoIP country if available
+        country = getattr(alert, 'geo_country', None) or 'Unknown'
+        country_code = getattr(alert, 'geo_country_code', None) or '??'
+        country_display = f"{country}" if country != 'Unknown' else '<span style="color: var(--text-muted);">Unknown</span>'
+        
         alert_rows += f'''
             <tr class="alert-row">
                 <td><span class="severity-badge {severity_class}">{alert.severity}</span></td>
@@ -1075,11 +1081,12 @@ def generate_html_report(
                 <td><span class="rule-name">{alert.rule_name}</span></td>
                 <td>{description}</td>
                 <td><span class="ip-address">{alert.affected_ip}</span></td>
+                <td>{country_display}</td>
                 <td>{alert.affected_user or 'N/A'}</td>
             </tr>'''
     
     if not alert_rows:
-        alert_rows = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No alerts to display</td></tr>'
+        alert_rows = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No alerts to display</td></tr>'
     
     # Generate evidence section
     evidence_section = ""
@@ -1287,7 +1294,12 @@ def generate_text_report(
         lines.append(f"    Description: {alert.description}")
         
         if alert.affected_ip:
-            lines.append(f"    IP Address:  {alert.affected_ip}")
+            # Include GeoIP country if available
+            country = getattr(alert, 'geo_country', None)
+            if country:
+                lines.append(f"    IP Address:  {alert.affected_ip} [{country}]")
+            else:
+                lines.append(f"    IP Address:  {alert.affected_ip}")
         if alert.affected_user:
             lines.append(f"    User:        {alert.affected_user}")
         if alert.affected_resource:

@@ -63,6 +63,15 @@ from .report_generator import (
     create_summary_statistics,
 )
 
-__version__ = "1.0.0"
+from .geoip_lookup import (
+    GeoIPLookup,
+    GeoLocation,
+    lookup_ip,
+    enrich_with_geo,
+    is_high_risk_country,
+    get_geoip_lookup,
+)
+
+__version__ = "1.1.0"
 __author__ = "SIEM Log Analyzer Team"
 

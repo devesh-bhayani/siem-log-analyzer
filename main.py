@@ -38,13 +38,14 @@ from src.report_generator import (
     create_summary_statistics,
 )
 from src.utils import load_config, get_project_root
+from src.geoip_lookup import enrich_with_geo, get_geoip_lookup
 
 
 # =============================================================================
 # CONSTANTS
 # =============================================================================
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROGRAM_NAME = "SIEM Log Analyzer"
 
 # Console styling (ASCII-safe for Windows compatibility)
@@ -384,6 +385,25 @@ def run_analysis(args: argparse.Namespace, logger: logging.Logger) -> int:
         
         print_status("Alerts sorted by severity", quiet=quiet)
         
+        # Enrich with GeoIP data
+        geo = get_geoip_lookup()
+        if alerts:
+            enrich_with_geo(alerts)
+            print_status(f"GeoIP enrichment: {'Full database' if geo.is_available() else 'Fallback mode'}", quiet=quiet)
+            
+            # Count countries
+            countries = {}
+            for alert in alerts:
+                country = getattr(alert, 'geo_country', None) or 'Unknown'
+                countries[country] = countries.get(country, 0) + 1
+            
+            if countries:
+                top_countries = sorted(countries.items(), key=lambda x: x[1], reverse=True)[:3]
+                country_str = ', '.join([f"{c}({n})" for c, n in top_countries])
+                print_status(f"Top source countries: {country_str}", quiet=quiet)
+            
+            logger.info(f"GeoIP enrichment complete for {len(alerts)} alerts")
+        
         # =====================================================================
         # STEP 5: Generate Reports
         # =====================================================================
@@ -514,10 +534,27 @@ def print_summary(
         for alert in alerts:
             if alert.rule_name not in shown and count < 3:
                 print(f"      {count + 1}. {alert.rule_name} ({alert.severity})")
-                print(f"         Source: {alert.affected_ip}")
+                country = getattr(alert, 'geo_country', None)
+                location_str = f" [{country}]" if country else ""
+                print(f"         Source: {alert.affected_ip}{location_str}")
                 shown.add(alert.rule_name)
                 count += 1
         print()
+        
+        # Geographic distribution
+        countries = {}
+        for alert in alerts:
+            country = getattr(alert, 'geo_country', None) or 'Unknown'
+            countries[country] = countries.get(country, 0) + 1
+        
+        if countries and len(countries) > 1:
+            print("  [G] Geographic Distribution")
+            sorted_countries = sorted(countries.items(), key=lambda x: x[1], reverse=True)
+            for country, cnt in sorted_countries[:5]:
+                bar_len = min(int(cnt / max(countries.values()) * 15), 15)
+                bar = "#" * bar_len
+                print(f"      {country:20} {bar} ({cnt})")
+            print()
     
     # Generated files
     print("  [>] Reports Generated")
