@@ -1,0 +1,61 @@
+{
+  "rules": [
+    {
+      "name": "brute_force_ssh",
+      "enabled": true,
+      "severity": "HIGH",
+      "description": "Multiple failed SSH login attempts",
+      "threshold": {
+        "attempts": 5,
+        "time_window_minutes": 5
+      },
+      "log_types": ["ssh"],
+      "recommended_action": "Block IP at firewall, check account for compromise"
+    },
+    {
+      "name": "new_ip_login",
+      "enabled": true,
+      "severity": "MEDIUM",
+      "description": "User login from previously unseen IP",
+      "log_types": ["ssh", "apache"],
+      "recommended_action": "Contact user to verify legitimate access"
+    },
+    {
+      "name": "http_error_spike",
+      "enabled": true,
+      "severity": "MEDIUM",
+      "description": "Spike in HTTP errors from single source",
+      "threshold": {
+        "error_count": 20,
+        "time_window_minutes": 1,
+        "error_codes": [400, 401, 403, 404, 500, 502, 503]
+      },
+      "log_types": ["apache", "nginx"],
+      "recommended_action": "Review logs for scanning/exploit attempts, consider rate limiting"
+    },
+    {
+      "name": "unusual_hours_access",
+      "enabled": true,
+      "severity": "LOW",
+      "description": "Login attempt during off-hours (2 AM - 5 AM)",
+      "log_types": ["ssh", "windows"],
+      "recommended_action": "Review if legitimate or suspicious access"
+    },
+    {
+      "name": "sql_injection_attempt",
+      "enabled": true,
+      "severity": "CRITICAL",
+      "description": "HTTP request contains SQL injection payload",
+      "payloads": ["' OR '1'='1", "UNION SELECT", "DROP TABLE", "xp_cmdshell", "--", "/*", "*/"],
+      "log_types": ["apache", "nginx"],
+      "recommended_action": "Block IP immediately, review application logs, patch vulnerable code"
+    }
+  ],
+  "general_settings": {
+    "timezone": "UTC",
+    "time_format": "%Y-%m-%d %H:%M:%S",
+    "off_hours_start": 2,
+    "off_hours_end": 5
+  }
+}
+
